@@ -1,5 +1,17 @@
 # Serendipity LLM for Robotics
 
+## Go2 搜索、G1 抓放：18 轮实验回放
+
+[逐轮视频与失败阶段](docs/experiments/2026-12-01-scout-map.md) · [示例 MP4：红苹果放黄托盘](https://github.com/NYU-Serendipity-LLM4Robotics/simulation/releases/download/scout-map-20261201/seed-1_red-apple_yellow-tray.mp4) · [下载全部视频与离线播放器](https://github.com/NYU-Serendipity-LLM4Robotics/simulation/releases/download/scout-map-20261201/Go2-G1-scout-map-20261201.zip)
+
+三个种子各跑六种物体与托盘组合，14/18 完成放置。每段回放都能同时看到房间全景、Go2 和 G1 的机载相机。
+
+<details><summary>查看 Go2 的搜索轨迹与 G1 的进场路线</summary>
+
+![同一回合的两个阶段，上图为 Go2 寻找苹果，下图为 G1 的规划和实际路线](docs/media/scout-map-20261201/seed-1-go2-g1-explained.png)
+
+</details>
+
 ## 普通桌面回放（VS Code Remote SSH）
 
 项目的开发目录是服务器上的 /home/bj2410/projects/humanoid_manipulation，后续代码和仿真实验直接在这个 VS Code Remote SSH 工作区完成。
