@@ -1,6 +1,8 @@
 # 工程笔记
 
-跨模块变更、故障根因和验证结果记录在这里。每次追加一条，包含日期和负责人、症状和复现命令、修改位置、验证产物、剩余问题。运行时日志由程序按轮次保存。常见故障入口见 [排错手册](TROUBLESHOOTING.md)。
+**中文** · [English](ENGINEERING_LOG.en.md) · [日志目录](logs/README.md)
+
+跨模块变更、故障根因和验证结果记录在这里。每次追加一条，包含日期和负责人、症状和复现命令、修改位置、验证产物、剩余问题。运行时日志由程序按轮次保存在服务器。下文的行号对应各条记录当时使用的源码版本。常见故障入口见 [排错手册](TROUBLESHOOTING.md)。
 
 ## 2026-11-23 · 修正固定台架穿透验收
 
@@ -44,7 +46,7 @@
 
 ## 2026-11-23 · 双机器人场景与外部 benchmark 初测
 
-最初的 RGB-D 定位数据和报告移入 `sim_workspace/runs/archive/suite-smoke/`。当时使用仿真分割掩码和脚本位姿，六轮有定位报告。参见 [早期结果](baseline-results.md)。独立环境内，ManiSkill 两个官方 G1 任务均 reset 并运行五步随机动作。LIBERO Spatial 的启动命令已检查，实际目录读取需要 LIBERO 环境。
+最初的 RGB-D 定位数据和报告移入 `sim_workspace/runs/archive/suite-smoke/`。当时使用仿真分割掩码和脚本位姿，六轮有定位报告。参见 [早期结果](baseline-results.zh-CN.md)。独立环境内，ManiSkill 两个官方 G1 任务均 reset 并运行五步随机动作。LIBERO Spatial 的启动命令已检查，实际目录读取需要 LIBERO 环境。
 
 ## 新条目模板
 
@@ -105,6 +107,62 @@
 - 新增和导入物体支持在场景 JSON 保存 rgb，列表显示材质色号。Go2 仿真相机在受控摆放下能区分红、绿、蓝，红色通过现有检测阈值。自定义颜色的整段搜索与抓放流程待测。
 - 8797 是当前编辑器入口，服务输出写入 sim_workspace/runs/viewer/scene-editor-8797.log。浏览器保存非法名称得到编号 2c2b05783ea6，服务器记录 save_scene 及 scene_editor.py 第 420 行的 traceback。添加形状记录 action_ok。服务器环境的 6 项现有单元测试通过。
 - 服务器普通桌面单轮记录 server-sync-check-1795582263（种子 0，红球到绿托盘）为 placed，包含交接、RGB-D 和物理轨迹。历史的九轮结果为 6/9。服务器目录没有 Git 元数据，无法从该目录核对同步来源。
+
+## 2026-11-27 · 双机 LiDAR 演示
+
+在服务器用普通桌面、种子 0 运行红球到绿托盘。Go2 RGB-D 交接为 localized，G1 经过行走、抓取、抬升、转运和释放后结果为 placed，仿真耗时 19.508 s。每台雷达采到 196 帧，量程数组为 [196, 2, 360]。本轮未将雷达接入导航控制。
+
+本轮目录为 sim_workspace/runs/episodes/dual-lidar-rooftop-20261127-131835，含 report.json、run.log、lidar.npz、物理轨迹和 video/go2-g1-lidar-demo.mp4。现有 6 项单元测试通过。
+
+
+## 2026-11-27 · LiDAR 接入双机速度控制与 G1 抖动诊断
+
+服务端种子 0，红球到绿托盘。runs/episodes/nav-20261127-132815-baseline 是逐物理步记录的基线，smooth 单独开启关节目标平滑，nav1 同时开启 LiDAR 导航，barrier 再加入路障。四轮均 placed。带路障时 Go2 有平移请求的 31 次扫描中 16 次调整指令，G1 的 16 次中 11 次调整，MuJoCo 记录路障接触步数为 0。
+
+用 g1_control.npz 的实际关节角按 dt_s（1 ms）采样，各阶段去掉首尾各 30 个样本，采用 12 Hz 三阶 Butterworth 双向高通后计算非手指关节总体 RMS。基线 → 单独平滑后，行走 0.075° → 0.074°，抬臂 0.028° → 0.011°，最终静置 0.033° → 0.009°。同一 PD 增益下，将 50 Hz 步态策略目标和 25 Hz 笛卡尔 IK 目标分别以 8 ms 和 12 ms 时间常数在物理步上过渡。额外压低 G1 速度并限制加速度的两次尝试分别在闭指和抬升失败，当前版本采用通过抓放的配置。
+
+## 2026-11-28 · 控制器动作分块
+
+种子 0，带搜索路障，红苹果放绿托盘。普通桌面试验现在会在每个物理步开始前，记录 Go2 搜索和 G1 操作阶段的关节目标、实测状态与力矩。复跑目录为 `sim_workspace/runs/episodes/chunks-20261128-173145-barrier/episode`，结果为成功放置。与 `nav-20261127-132815-barrier` 相比，全部 977 个已存世界状态完全一致。G1 生成 26 个动作窗口，Go2 生成 5 个。G1 手臂目标和实测值已与 1 kHz 记录交叉核对。字段说明见服务器项目中的 `docs/TRAJECTORY_CHUNKS.md`。
+
+## 2026-11-28 · 同步采集整轮训练数据
+
+增加可选的普通桌面全频采集、躯干 RGB-D 相机、批量采集器、训练读取器和整轮校验器。逐帧校验了 `sim_workspace/runs/datasets/team-20261128-203730` 中两轮带障碍试验。种子 0 红苹果放绿托盘成功，共 19,530 步、492 对同步帧、485,294,509 字节；与上一参考轨迹保存的全部 977 个状态一致。种子 1 蓝方块放黄托盘在调整站位时超时，共 18,386 步、462 对同步帧、462,181,294 字节。重复执行批处理会复用这轮失败但记录完整的数据。两轮均为控制器示范，第二轮当时仍有进场问题。更换策略后再次采集应使用新的数据集根目录。数据说明见服务器项目中的 `docs/TRAINING_DATA.md`。
+
+## 2026-12-01 · 种子 1 站位修复与六组普通桌面评估
+
+蓝方块放黄托盘此前在 13 s 后超时，站位误差 5.90 cm。桌边 LiDAR 将 0.14 m/s 的前进请求降至约 0.05 m/s。现在 `sim_workspace/lab_trial.py` 在任一轴上超出 2.2 cm 死区时给出足够的逼近速度，并按抓放中点向前 30 cm 的工作距离排列已有候选站位。沿用原有 LiDAR 修正、IK 可达检查、站稳判据、超时和物理放置验收。
+
+同一随机种子和障碍设置下，修复后 0.886 s 到位，误差 2.22 cm。蓝块实际抬升 7.24 cm，在黄托盘内稳定 3.024 s。两组蓝块均放置成功。红苹果放绿盘在调整站位时超时，放黄盘时未形成对向手指接触。两组紫圆柱均在 G1 首次进场时超时。六组共用初始世界状态、控制器代码哈希和步态权重哈希，全部训练回合通过逐帧和状态转移校验，共 3,369 对 RGB-D 帧。已有七项测试全部通过。
+
+服务器逐轮结果与数据路径见 `sim_workspace/runs/datasets/seed1-reposition-20261201T052609Z/results.csv`。
+
+## Go2 雷达图交接与普通桌面抓放 · scout-map-20261201T132241Z
+
+对照条件为同一物理房间、scout-obstacle、三种物体、两种托盘、320 × 240 双机相机。seed 1 用于排查和开发。随后按同一源码与步态权重依次运行 seeds 1、2、3，每个组合每个种子保留一次正式结果。
+
+| 物体 | 托盘 | seed 1 | seed 2 | seed 3 | 成功次数 |
+|---|---|---|---|---|---:|
+| blue block | green tray | 成功 | close / ik_failed | transfer / dropped_in_transfer | 1/3 |
+| blue block | yellow tray | 成功 | close / ik_failed | 成功 | 2/3 |
+| purple cylinder | green tray | 成功 | 成功 | 成功 | 3/3 |
+| purple cylinder | yellow tray | 成功 | 成功 | 成功 | 3/3 |
+| red apple | green tray | 成功 | 成功 | 成功 | 3/3 |
+| red apple | yellow tray | 成功 | g1_stabilize / g1_lost_balance | 成功 | 2/3 |
+
+原始 seed 1 为 2/6。紫圆柱两组的旧版本在距目标约 12.1 cm 处超时。现在先跟踪 Go2 已观测区域内的地图路点，桌边受阻时在局部雷达可通过的方向选择前向或侧移。遇到站位问题时检查 lab_trial.py 中的 walk_to、follow_route 和 g1_reach_check 事件，再对照 lidar.npz 中的 requested_velocity、applied_velocity。
+
+红苹果原先在抬臂时因手指/手腕碰桌腿和桌面而滚落。room_grasp.py 的 entry_waypoint 检查进手路径，lab_trial.py 的 grasp_source 调整球面夹持高度，深处目标的转运旋转手腕给肘部让出躯干空间。检查 raise_arm、close、lift 的指力和物体高度。托盘可移动，tray_localization.py 的 observe_tray 在抬升后复测。如松指时落到盘沿，检查 tray_rgbd.npz 与 tray_rgbd_update.applied_shift_m。
+
+地图配准与机体定位使用仿真世界位姿。scout_map.npz 使用 Go2 的 LiDAR 扫描，handoff.json 给出对象中心与针对 G1 起点的路线，report.json 记录 G1 实际执行的 map_route。物理验收要求接触抓持、离开支撑、释放后目标在托盘底部稳定，并检查物体穿透上限 0.75 mm。障碍接触另行记录在 obstacle_contact_steps 中。
+
+训练数据根目录为 /data/bj2410/serendipity/scout-map-20261201T132241Z。每轮的 training 子目录包含按物理步记录的状态、目标、执行器控制量和接触，以及同步双机 RGB-D。episode-audit.csv 提供每次运行的完整路径、状态及物理证据；verification.json 是逐回合校验结果。source_sha256.json 与 controller-sources.tar.gz 保存正式评估的代码指纹和源文件。
+
+服务器逐轮清单为 `episode-audit.csv`。[逐轮结果与回放](experiments/2026-12-01-scout-map.md)
+
+本轮 14/18 完成放置。seed 1 为 6/6，未参与调参的 seeds 2、3 合计 8/12。六轮在 Go2 搜索时接触了场景障碍，接触来自机身和右前腿。将“完成放置且未碰该障碍”作为筛选条件得到 10/18。18 轮训练记录均通过校验，共 12,216 组同步双机帧。逐轮故障现场保存在 failure-details.json，障碍接触的阶段和机体部位保存在 obstacle-contacts.txt。
+
+本次源码的排障位置为 scout_map.py 第 51 行（可行路线）、lab_trial.py 第 247 行（G1 跟踪交接路线）、第 350 行（夹取位置补偿）、robots/g1/room_grasp.py 第 114 行（进手避障）及 tray_localization.py 第 6 行（托盘复测）。行号对应本轮 controller-sources.tar.gz。
 
 ## 2026-12-01 · 双机实验视频归档
 

@@ -1,5 +1,7 @@
 # Humanoid Manipulation — Dex3-1 控制开发与问题排查记录
 
+**中文** · [English](dex3-1_control_development_log.en.md) · [日志目录](logs/README.md)
+
 > **文档定位：** 本文件是项目主 `README.md` 的**后续开发记录**，从 **MuJoCo + G1 + SSH 隧道 + mjviser Web Viewer 已经搭建完成** 之后开始，详述 Dex3-1 模型切换、控制器编写、每次遇到的问题、定位证据、修复位置、最终验证结果和后续注意事项。
 >
 > **版本：** v2（2026-11-10：新增逐参数中文说明、调整方法、代码位置和调试速查）。
@@ -12,7 +14,7 @@
 
 ## 0. 快速导航：遇到问题先看哪里？
 
-**不知道参数含义、如何改变动作或如何调参？请先看 [§2.5 参数使用手册](#25-参数使用手册每个参数是什么在哪里改改完会怎样重点新增)。**
+**不知道参数含义、如何改变动作或如何调参？请先看 [§2.5 参数使用手册](#parameter-guide)。**
 
 | 现象 / 需求 | 先检查 `sim_workspace/robots/g1/view_g1.py` 的哪个位置 | 本文对应章节 |
 | --- | --- | --- |
@@ -135,6 +137,8 @@ limited = False
 只要 `actuator_ctrllimited=False`，`ctrlrange=[0,0]` 就**不是正在生效的控制输入限制**；`data.ctrl` 仍能输出控制信号。真正需要关注模型的 actuator gear、joint actuator force limits、控制器施加的额外限幅及实际的控制效果。不要凭 `ctrlrange` 的两个 0 推断电机不能动。
 
 ---
+
+<a id="parameter-guide"></a>
 
 ## 2.5 参数使用手册：每个参数是什么、在哪里改、改完会怎样（重点新增）
 

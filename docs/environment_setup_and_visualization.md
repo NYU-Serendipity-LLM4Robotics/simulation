@@ -1,5 +1,7 @@
 # Humanoid Manipulation Pipeline (Unitree G1)
 
+**中文** · [English](environment_setup_and_visualization.en.md) · [日志目录](logs/README.md)
+
 基于 **Unitree G1 + MuJoCo + Python** 的人形机器人抓取与放置（Pick-and-Place）项目。所有模型、代码和仿真都放在 **NYUAD 远程服务器**上运行；Mac 通过 **SSH 端口转发 + 浏览器**实时查看仿真，无需把模型复制到本地，也无需 XQuartz。
 
 > 当前阶段：**已搭建基本环境、获取官方 G1 模型、成功加载模型，并配置 Web Viewer。** IK、可动夹爪、轨迹规划和完整 pick-and-place 尚待开发。以实际服务器文件和运行结果为准。
